@@ -1,5 +1,5 @@
 // ==============================================================================
-// L2TP Hub - Frontend Application Logic (Safe DOM, CSRF, Accessibility)
+// L2TP Hub - Frontend Application Logic (OpenVPN Hub Unified Design + Safe DOM)
 // ==============================================================================
 (function () {
     'use strict';
@@ -9,18 +9,14 @@
 
     let allClients = [];
     let currentTab = 'clients';
+    let selectedDeviceType = 'synology';
+    let currentPage = 1;
+    let pageSize = 25;
     let activeConfigKey = 'ipsec.conf';
     let currentCredData = null;
+    let currentEditingClient = null;
     let lastFocusedBeforeModal = null;
     let toastTimer = null;
-
-    const TAB_TITLES = {
-        clients: 'Реестр клиентов L2TP',
-        audit: 'Журнал аудита',
-        services: 'Состояние служб',
-        'server-config': 'Конфигурация сервера',
-        users: 'Пользователи и роли',
-    };
 
     // ==========================================================================
     // Security & Network Helpers
@@ -60,7 +56,7 @@
                 await navigator.clipboard.writeText(text);
                 return true;
             } catch (e) {
-                // Fall back to execCommand below
+                // fallback
             }
         }
         try {
@@ -69,14 +65,11 @@
             textarea.style.position = 'fixed';
             textarea.style.top = '0';
             textarea.style.left = '0';
-            textarea.style.width = '2em';
-            textarea.style.height = '2em';
             textarea.style.opacity = '0';
             textarea.setAttribute('readonly', '');
             document.body.appendChild(textarea);
             textarea.focus();
             textarea.select();
-            textarea.setSelectionRange(0, textarea.value.length);
             const ok = document.execCommand('copy');
             document.body.removeChild(textarea);
             return ok;
@@ -84,57 +77,6 @@
             return false;
         }
     }
-
-    // Safe SVG icon builder (zero innerHTML)
-    function createSvgIcon(paths, size = 14) {
-        const ns = 'http://www.w3.org/2000/svg';
-        const svg = document.createElementNS(ns, 'svg');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.setAttribute('width', String(size));
-        svg.setAttribute('height', String(size));
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '2');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('stroke-linejoin', 'round');
-        paths.forEach((spec) => {
-            const el = document.createElementNS(ns, spec.tag);
-            Object.entries(spec.attrs).forEach(([k, v]) => el.setAttribute(k, v));
-            svg.appendChild(el);
-        });
-        return svg;
-    }
-
-    const ICONS = {
-        key: () =>
-            createSvgIcon([
-                { tag: 'path', attrs: { d: 'M21 2l-2 2m-1.5 1.5L14 9l-1.5-1.5M10 14a4 4 0 1 1-8 0 4 4 0 0 1 8 0z' } },
-            ]),
-        bolt: () =>
-            createSvgIcon([
-                { tag: 'polygon', attrs: { points: '13 2 3 14 12 14 11 22 21 10 12 10 13 2' } },
-            ]),
-        edit: () =>
-            createSvgIcon([
-                { tag: 'path', attrs: { d: 'M12 20h9' } },
-                { tag: 'path', attrs: { d: 'M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z' } },
-            ]),
-        pause: () =>
-            createSvgIcon([
-                { tag: 'rect', attrs: { x: '6', y: '4', width: '4', height: '16' } },
-                { tag: 'rect', attrs: { x: '14', y: '4', width: '4', height: '16' } },
-            ]),
-        play: () =>
-            createSvgIcon([
-                { tag: 'polygon', attrs: { points: '5 3 19 12 5 21 5 3' } },
-            ]),
-        trash: () =>
-            createSvgIcon([
-                { tag: 'polyline', attrs: { points: '3 6 5 6 21 6' } },
-                { tag: 'path', attrs: { d: 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' } },
-            ]),
-    };
 
     function formatBytes(bytes) {
         if (!bytes || bytes === 0) return '0 B';
@@ -155,7 +97,7 @@
     }
 
     // ==========================================================================
-    // Modal Helpers (Accessible Focus & Escape/Overlay Dismiss)
+    // Modal Helpers
     // ==========================================================================
     function openModal(modalId) {
         const modal = document.getElementById(modalId);
@@ -181,7 +123,7 @@
     }
 
     // ==========================================================================
-    // Theme, Palette, Layout & Mobile Sidebar
+    // Theme, Palette, Layout (Full-width by default, 1-to-1 with OpenVPN Hub)
     // ==========================================================================
     function toggleMobileSidebar(show) {
         const sidebar = document.getElementById('sidebarNav');
@@ -247,16 +189,22 @@
         if (layoutToggle) {
             const expandIcon = layoutToggle.querySelector('.expand-icon');
             const compressIcon = layoutToggle.querySelector('.compress-icon');
-            const updateLayoutIcons = (isCompact) => {
-                layoutToggle.title = isCompact ? 'На всю ширину' : 'Компактный вид';
-                if (expandIcon) expandIcon.classList.toggle('hidden', !isCompact);
-                if (compressIcon) compressIcon.classList.toggle('hidden', isCompact);
+            const updateLayoutIcons = (isFull) => {
+                layoutToggle.title = isFull ? 'Компактный вид (1440px)' : 'На всю ширину (100%)';
+                if (expandIcon) expandIcon.classList.toggle('hidden', isFull);
+                if (compressIcon) compressIcon.classList.toggle('hidden', !isFull);
             };
-            updateLayoutIcons(localStorage.getItem('layout_width') === 'compact');
+            const isFullInitial = localStorage.getItem('layout_width') !== 'compact';
+            document.body.classList.toggle('layout-fullwidth', isFullInitial);
+            document.documentElement.classList.toggle('layout-fullwidth', isFullInitial);
+            updateLayoutIcons(isFullInitial);
+
             layoutToggle.addEventListener('click', () => {
-                const isCompact = document.documentElement.classList.toggle('layout-compact');
-                localStorage.setItem('layout_width', isCompact ? 'compact' : 'full');
-                updateLayoutIcons(isCompact);
+                const isFull = !document.body.classList.contains('layout-fullwidth');
+                document.body.classList.toggle('layout-fullwidth', isFull);
+                document.documentElement.classList.toggle('layout-fullwidth', isFull);
+                localStorage.setItem('layout_width', isFull ? 'full' : 'compact');
+                updateLayoutIcons(isFull);
             });
         }
 
@@ -292,7 +240,47 @@
         if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
 
         const searchInput = document.getElementById('searchInput');
-        if (searchInput) searchInput.addEventListener('input', renderClientsTable);
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                currentPage = 1;
+                renderClientsTable();
+            });
+        }
+
+        const hideDisabledCheck = document.getElementById('hideDisabledCheck');
+        if (hideDisabledCheck) {
+            hideDisabledCheck.addEventListener('change', () => {
+                currentPage = 1;
+                renderClientsTable();
+            });
+        }
+
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+        if (pageSizeSelect) {
+            pageSizeSelect.addEventListener('change', (e) => {
+                pageSize = e.target.value === 'all' ? 'all' : parseInt(e.target.value, 10);
+                currentPage = 1;
+                renderClientsTable();
+            });
+        }
+
+        const prevPageBtn = document.getElementById('prevPageBtn');
+        if (prevPageBtn) {
+            prevPageBtn.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderClientsTable();
+                }
+            });
+        }
+
+        const nextPageBtn = document.getElementById('nextPageBtn');
+        if (nextPageBtn) {
+            nextPageBtn.addEventListener('click', () => {
+                currentPage++;
+                renderClientsTable();
+            });
+        }
 
         const refreshAuditBtn = document.getElementById('refreshAuditBtn');
         if (refreshAuditBtn) refreshAuditBtn.addEventListener('click', loadAuditLogs);
@@ -305,9 +293,25 @@
                     if (!sec) return;
                     const isHidden = sec.classList.toggle('hidden');
                     advBtn.setAttribute('aria-expanded', String(!isHidden));
-                    advBtn.textContent = isHidden ? 'Дополнительные параметры' : 'Скрыть параметры';
+                    advBtn.textContent = isHidden ? '+ Дополнительные параметры сети' : 'Скрыть параметры';
                 });
             }
+
+            const inlineUserInput = document.getElementById('inlineClientUsername');
+            if (inlineUserInput) {
+                inlineUserInput.addEventListener('input', () => {
+                    inlineUserInput.value = inlineUserInput.value.replace(/\s+/g, '_');
+                });
+            }
+
+            document.querySelectorAll('#inlineDeviceSwitch .segment-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    selectedDeviceType = btn.dataset.device || 'synology';
+                    document.querySelectorAll('#inlineDeviceSwitch .segment-btn').forEach((b) => {
+                        b.classList.toggle('active', b === btn);
+                    });
+                });
+            });
 
             const inlineForm = document.getElementById('inlineClientForm');
             if (inlineForm) inlineForm.addEventListener('submit', handleInlineClientSubmit);
@@ -336,6 +340,24 @@
 
             const clientForm = document.getElementById('clientForm');
             if (clientForm) clientForm.addEventListener('submit', handleClientSubmit);
+
+            const modalToggleClientBtn = document.getElementById('modalToggleClientBtn');
+            if (modalToggleClientBtn) {
+                modalToggleClientBtn.addEventListener('click', async () => {
+                    if (!currentEditingClient) return;
+                    await toggleClient(currentEditingClient.id);
+                    closeModal('clientModal');
+                });
+            }
+
+            const modalDisconnectBtn = document.getElementById('modalDisconnectBtn');
+            if (modalDisconnectBtn) {
+                modalDisconnectBtn.addEventListener('click', async () => {
+                    if (!currentEditingClient) return;
+                    await disconnectTunnel(currentEditingClient.assigned_ip);
+                    closeModal('clientModal');
+                });
+            }
 
             document.querySelectorAll('[data-copy-target]').forEach((btn) => {
                 btn.addEventListener('click', () => copyText(btn.dataset.copyTarget));
@@ -418,11 +440,6 @@
             if (el) el.classList.toggle('hidden', key !== tabName);
         });
 
-        const heading = document.getElementById('workspaceHeading');
-        if (heading && TAB_TITLES[tabName]) {
-            heading.textContent = TAB_TITLES[tabName];
-        }
-
         if (tabName === 'server-config' && IS_ADMIN) {
             loadServerConfigForm();
             loadConfigFile(activeConfigKey);
@@ -436,7 +453,7 @@
     }
 
     // ==========================================================================
-    // Clients Table & Actions (Pure Safe DOM)
+    // Clients Table & Pagination (1-to-1 with OpenVPN Hub, Safe DOM)
     // ==========================================================================
     async function loadClients(silent = false) {
         try {
@@ -458,15 +475,14 @@
 
     function updateClientStats() {
         const total = allClients.length;
+        const enabled = allClients.filter((c) => c.enabled).length;
         const online = allClients.filter((c) => c.online).length;
 
-        const elTotal = document.getElementById('statTotalClients');
-        const elOnline = document.getElementById('statOnlineClients');
+        const elOnline = document.getElementById('kpiOnlineClients');
         const elBadge = document.getElementById('clientCounterBadge');
 
-        if (elTotal) elTotal.textContent = String(total);
-        if (elOnline) elOnline.textContent = String(online);
-        if (elBadge) elBadge.textContent = `${total} клиентов (${online} онлайн)`;
+        if (elOnline) elOnline.textContent = `${online} / ${enabled}`;
+        if (elBadge) elBadge.textContent = `${enabled} активных` + (total > enabled ? ` из ${total}` : '');
     }
 
     function setEmptyTableRow(tbody, colSpan, message, isError = false) {
@@ -474,7 +490,7 @@
         const tr = document.createElement('tr');
         const td = document.createElement('td');
         td.colSpan = colSpan;
-        td.className = 'table-empty-cell';
+        td.className = 'table-empty-msg';
         if (isError) td.style.color = 'var(--danger)';
         td.textContent = message;
         tr.appendChild(td);
@@ -487,9 +503,11 @@
 
         const colCount = IS_ADMIN ? 7 : 6;
         const searchInput = document.getElementById('searchInput');
+        const hideDisabled = document.getElementById('hideDisabledCheck')?.checked ?? false;
         const searchVal = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
         const filtered = allClients.filter((c) => {
+            if (hideDisabled && !c.enabled) return false;
             if (!searchVal) return true;
             return (
                 (c.username || '').toLowerCase().includes(searchVal) ||
@@ -498,15 +516,29 @@
             );
         });
 
-        const elBadge = document.getElementById('clientCounterBadge');
-        if (elBadge) {
-            const onlineCount = allClients.filter((c) => c.online).length;
-            elBadge.textContent = searchVal
-                ? `${filtered.length} из ${allClients.length} клиентов`
-                : `${allClients.length} клиентов (${onlineCount} онлайн)`;
-        }
+        const totalFiltered = filtered.length;
+        const perPage = pageSize === 'all' ? Math.max(1, totalFiltered) : pageSize;
+        const totalPages = Math.max(1, Math.ceil(totalFiltered / perPage));
+        if (currentPage > totalPages) currentPage = totalPages;
 
-        if (filtered.length === 0) {
+        const startIdx = (currentPage - 1) * perPage;
+        const pageItems = filtered.slice(startIdx, startIdx + perPage);
+
+        const infoEl = document.getElementById('paginationInfo');
+        const pageEl = document.getElementById('currentPageIndicator');
+        const prevBtn = document.getElementById('prevPageBtn');
+        const nextBtn = document.getElementById('nextPageBtn');
+
+        if (infoEl) {
+            const from = totalFiltered === 0 ? 0 : startIdx + 1;
+            const to = Math.min(startIdx + pageItems.length, totalFiltered);
+            infoEl.textContent = `Показано ${from}-${to} из ${totalFiltered} записей`;
+        }
+        if (pageEl) pageEl.textContent = `${currentPage} / ${totalPages}`;
+        if (prevBtn) prevBtn.disabled = currentPage <= 1;
+        if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+
+        if (pageItems.length === 0) {
             setEmptyTableRow(
                 tbody,
                 colCount,
@@ -516,9 +548,10 @@
         }
 
         const frag = document.createDocumentFragment();
-        filtered.forEach((c) => {
+        pageItems.forEach((c) => {
             const tr = document.createElement('tr');
             if (!c.enabled) tr.classList.add('row-disabled');
+            if (c.online) tr.classList.add('client-row-online');
             if (IS_ADMIN) {
                 tr.classList.add('client-row-interactive');
                 tr.title = 'Нажмите, чтобы открыть реквизиты подключения';
@@ -528,120 +561,125 @@
                 });
             }
 
-            // 1. Status dot column (desktop)
-            const tdStatus = document.createElement('td');
-            tdStatus.className = 'cell-status';
-            const dot = document.createElement('span');
-            dot.className = c.online
-                ? 'status-indicator-dot online'
-                : !c.enabled
-                  ? 'status-indicator-dot disabled'
-                  : 'status-indicator-dot offline';
-            dot.title = c.online ? 'Онлайн' : !c.enabled ? 'Отключен' : 'Оффлайн';
-            tdStatus.appendChild(dot);
-            tr.appendChild(tdStatus);
-
-            // 2. Username + device label (primary cell on mobile)
+            // 1. Имя клиента
             const tdUser = document.createElement('td');
-            tdUser.className = 'cell-primary';
-            tdUser.dataset.label = 'Учетная запись';
-            const nameWrap = document.createElement('div');
-            nameWrap.className = 'client-name-wrap';
-
-            const mobileDot = document.createElement('span');
-            mobileDot.className = `${dot.className} mobile-status-dot`;
-            mobileDot.setAttribute('aria-hidden', 'true');
-            nameWrap.appendChild(mobileDot);
-
-            const nameEl = document.createElement('span');
-            nameEl.className = 'client-name-link';
-            nameEl.textContent = c.username;
-            nameWrap.appendChild(nameEl);
-
-            if (c.device_type === 'synology' || c.device_type === 'mikrotik') {
-                const tag = document.createElement('span');
-                tag.className = `device-tag ${c.device_type}`;
-                tag.textContent = c.device_type === 'synology' ? 'Synology' : 'MikroTik';
-                nameWrap.appendChild(tag);
-            }
-            tdUser.appendChild(nameWrap);
+            tdUser.className = 'cell-mono-strong cell-primary';
+            tdUser.dataset.label = 'Имя клиента';
+            tdUser.textContent = c.username;
             tr.appendChild(tdUser);
 
-            // 3. Description
-            const tdDesc = document.createElement('td');
-            tdDesc.dataset.label = 'Описание';
-            const descSpan = document.createElement('span');
-            descSpan.className = 'text-muted';
-            descSpan.textContent = c.description || '-';
-            tdDesc.appendChild(descSpan);
-            tr.appendChild(tdDesc);
+            // 2. Устройство (цветной бейдж как Платформа в OpenVPN)
+            const tdDevice = document.createElement('td');
+            tdDevice.dataset.label = 'Устройство';
+            const devTag = document.createElement('span');
+            if (c.device_type === 'synology') {
+                devTag.className = 'platform-tag win';
+                devTag.textContent = 'Synology';
+            } else if (c.device_type === 'mikrotik') {
+                devTag.className = 'platform-tag linux';
+                devTag.textContent = 'MikroTik';
+            } else {
+                devTag.className = 'platform-tag generic';
+                devTag.textContent = 'OS';
+            }
+            tdDevice.appendChild(devTag);
+            tr.appendChild(tdDevice);
 
-            // 4. Assigned IP
+            // 3. Выделенный IP (акцентный как в OpenVPN)
             const tdIp = document.createElement('td');
+            tdIp.className = 'cell-ip';
             tdIp.dataset.label = 'Выделенный IP';
-            const ipCode = document.createElement('code');
-            ipCode.className = 'tabular-nums';
-            ipCode.textContent = c.assigned_ip;
-            tdIp.appendChild(ipCode);
+            tdIp.textContent = c.assigned_ip;
             tr.appendChild(tdIp);
 
-            // 5. Interface
-            const tdIf = document.createElement('td');
-            tdIf.dataset.label = 'Интерфейс';
-            const ifSpan = document.createElement('span');
-            ifSpan.className = 'font-mono text-muted tabular-nums';
-            ifSpan.textContent = c.online ? c.interface : '-';
-            tdIf.appendChild(ifSpan);
-            tr.appendChild(tdIf);
+            // 4. Описание
+            const tdDesc = document.createElement('td');
+            tdDesc.className = 'cell-muted';
+            tdDesc.dataset.label = 'Описание';
+            tdDesc.textContent = c.description || '-';
+            tr.appendChild(tdDesc);
 
-            // 6. Traffic
+            // 5. Трафик / Интерфейс
             const tdTraffic = document.createElement('td');
             tdTraffic.dataset.label = 'Трафик';
-            const trafficSpan = document.createElement('span');
-            trafficSpan.className = 'traffic-cell';
-            const rxSpan = document.createElement('span');
-            rxSpan.className = 'traffic-rx';
-            rxSpan.textContent = `↓ ${formatBytes(c.rx_bytes)}`;
-            const sep = document.createTextNode(' / ');
-            const txSpan = document.createElement('span');
-            txSpan.className = 'traffic-tx';
-            txSpan.textContent = `↑ ${formatBytes(c.tx_bytes)}`;
-            trafficSpan.append(rxSpan, sep, txSpan);
-            tdTraffic.appendChild(trafficSpan);
+            if (c.online) {
+                const trafficSpan = document.createElement('span');
+                trafficSpan.className = 'traffic-cell';
+                const rxSpan = document.createElement('span');
+                rxSpan.className = 'traffic-rx';
+                rxSpan.textContent = `↓ ${formatBytes(c.rx_bytes)}`;
+                const sep = document.createTextNode(' / ');
+                const txSpan = document.createElement('span');
+                txSpan.className = 'traffic-tx';
+                txSpan.textContent = `↑ ${formatBytes(c.tx_bytes)}`;
+                trafficSpan.append(rxSpan, sep, txSpan);
+
+                const ifEl = document.createElement('span');
+                ifEl.className = 'traffic-if';
+                ifEl.textContent = c.interface || '-';
+
+                tdTraffic.append(trafficSpan, ifEl);
+            } else {
+                const emptyTraffic = document.createElement('span');
+                emptyTraffic.className = 'cell-muted';
+                emptyTraffic.textContent = '-';
+                tdTraffic.appendChild(emptyTraffic);
+            }
             tr.appendChild(tdTraffic);
 
-            // 7. Admin actions
+            // 6. Статус (Онлайн / Оффлайн / Отключен — 1-в-1 с OpenVPN)
+            const tdStatus = document.createElement('td');
+            tdStatus.dataset.label = 'Статус';
+            const statusBadge = document.createElement('span');
+            if (!c.enabled) {
+                statusBadge.className = 'status-badge revoked';
+                statusBadge.textContent = 'Отключен';
+            } else if (c.online) {
+                statusBadge.className = 'status-badge active';
+                statusBadge.textContent = 'Онлайн';
+            } else {
+                statusBadge.className = 'status-badge offline';
+                statusBadge.textContent = 'Оффлайн';
+            }
+            tdStatus.appendChild(statusBadge);
+            tr.appendChild(tdStatus);
+
+            // 7. Действия (читаемые кнопки в стиле OpenVPN)
             if (IS_ADMIN) {
                 const tdActions = document.createElement('td');
-                tdActions.className = 'cell-actions';
+                tdActions.className = 'text-right cell-actions';
                 const group = document.createElement('div');
                 group.className = 'actions-group';
 
-                const addActionBtn = (label, iconFn, onClick, extraClass = '') => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = `btn-action-icon${extraClass ? ' ' + extraClass : ''}`;
-                    btn.title = label;
-                    btn.setAttribute('aria-label', `${label}: ${c.username}`);
-                    btn.appendChild(iconFn());
-                    btn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        onClick();
-                    });
-                    group.appendChild(btn);
-                };
+                const credsBtn = document.createElement('button');
+                credsBtn.type = 'button';
+                credsBtn.className = 'btn-action-download';
+                credsBtn.textContent = 'Реквизиты';
+                credsBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showCredentials(c.username);
+                });
 
-                addActionBtn('Реквизиты подключения', ICONS.key, () => showCredentials(c.username));
-                if (c.online) {
-                    addActionBtn('Сбросить туннель', ICONS.bolt, () => disconnectTunnel(c.assigned_ip), 'warning');
-                }
-                addActionBtn('Редактировать', ICONS.edit, () => openEditClientModal(c));
-                addActionBtn(
-                    c.enabled ? 'Отключить клиента' : 'Включить клиента',
-                    c.enabled ? ICONS.pause : ICONS.play,
-                    () => toggleClient(c.id)
-                );
-                addActionBtn('Удалить клиента', ICONS.trash, () => deleteClient(c.id, c.username), 'danger');
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'btn-action-neutral';
+                editBtn.textContent = 'Изменить';
+                editBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openEditClientModal(c);
+                });
+
+                group.append(credsBtn, editBtn);
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn-action-revoke';
+                delBtn.textContent = 'Удалить';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteClient(c.id, c.username);
+                });
+                group.appendChild(delBtn);
 
                 tdActions.appendChild(group);
                 tr.appendChild(tdActions);
@@ -659,11 +697,15 @@
             const res = await apiFetch('/api/clients/next-ip');
             const data = await res.json();
             if (res.ok && data.next_ip) {
-                const el = document.getElementById(targetId);
-                if (el) el.value = data.next_ip;
+                const kpiEl = document.getElementById('kpiNextIp');
+                if (kpiEl) kpiEl.textContent = data.next_ip;
+                if (targetId) {
+                    const el = document.getElementById(targetId);
+                    if (el) el.value = data.next_ip;
+                }
             }
         } catch (err) {
-            // Ignore transient polling error
+            // ignore
         }
     }
 
@@ -673,7 +715,6 @@
         const ipEl = document.getElementById('inlineClientIp');
         const passEl = document.getElementById('inlineClientPassword');
         const descEl = document.getElementById('inlineClientDesc');
-        const devEl = document.getElementById('inlineClientDevice');
         const msgEl = document.getElementById('inlineActionMsg');
         const btn = document.getElementById('createInlineClientBtn');
 
@@ -681,13 +722,11 @@
         const assigned_ip = ipEl ? ipEl.value.trim() : '';
         const password = passEl ? passEl.value : '';
         const description = descEl ? descEl.value.trim() : '';
-        const device_type = devEl ? devEl.value : 'synology';
 
         const showInlineStatus = (text, kind) => {
             if (!msgEl) return;
             msgEl.textContent = text;
-            msgEl.className = `status-msg ${kind}`;
-            msgEl.classList.remove('hidden');
+            msgEl.className = `status-msg show ${kind}`;
         };
 
         if (!username) {
@@ -699,19 +738,26 @@
         try {
             const res = await apiFetch('/api/clients', {
                 method: 'POST',
-                body: JSON.stringify({ username, assigned_ip, password, description, device_type }),
+                body: JSON.stringify({
+                    username,
+                    assigned_ip,
+                    password,
+                    description,
+                    device_type: selectedDeviceType,
+                }),
             });
             const data = await res.json();
             if (res.ok && data.success) {
                 if (userEl) userEl.value = '';
+                if (ipEl) ipEl.value = '';
                 if (passEl) passEl.value = '';
                 if (descEl) descEl.value = '';
-                showInlineStatus(`Клиент ${username} успешно создан`, 'success');
+                showInlineStatus(`Клиент ${username} успешно создан (${data.client.assigned_ip})`, 'success');
                 setTimeout(() => {
-                    if (msgEl) msgEl.classList.add('hidden');
-                }, 3500);
+                    if (msgEl) msgEl.classList.remove('show');
+                }, 4000);
                 loadClients();
-                fetchNextIp('inlineClientIp');
+                fetchNextIp();
                 showCredentials(data.client.username);
             } else {
                 showInlineStatus(data.error || 'Ошибка создания клиента', 'error');
@@ -724,6 +770,7 @@
     }
 
     function openEditClientModal(client) {
+        currentEditingClient = client;
         document.getElementById('editClientId').value = String(client.id);
         document.getElementById('clientModalTitle').textContent = `Редактировать: ${client.username}`;
         document.getElementById('clientUsername').value = client.username;
@@ -732,6 +779,16 @@
         document.getElementById('clientDeviceType').value = client.device_type || 'synology';
         document.getElementById('clientAssignedIp').value = client.assigned_ip || '';
         document.getElementById('clientPassword').value = '';
+
+        const toggleBtn = document.getElementById('modalToggleClientBtn');
+        if (toggleBtn) {
+            toggleBtn.textContent = client.enabled ? 'Отключить клиента' : 'Включить клиента';
+        }
+        const dropBtn = document.getElementById('modalDisconnectBtn');
+        if (dropBtn) {
+            dropBtn.classList.toggle('hidden', !client.online);
+        }
+
         openModal('clientModal');
     }
 
@@ -741,29 +798,22 @@
         if (saveBtn) saveBtn.disabled = true;
 
         const id = document.getElementById('editClientId').value;
-        const username = document.getElementById('clientUsername').value.trim();
         const description = document.getElementById('clientDescription').value.trim();
         const device_type = document.getElementById('clientDeviceType').value;
         const assigned_ip = document.getElementById('clientAssignedIp').value.trim();
         const password = document.getElementById('clientPassword').value;
 
-        const isEdit = Boolean(id);
-        const url = isEdit ? '/api/clients/update' : '/api/clients';
-        const payload = isEdit
-            ? { id: parseInt(id, 10), description, device_type, assigned_ip, password }
-            : { username, description, device_type, assigned_ip, password };
-
         try {
-            const res = await apiFetch(url, {
+            const res = await apiFetch('/api/clients/update', {
                 method: 'POST',
-                body: JSON.stringify(payload),
+                body: JSON.stringify({ id: parseInt(id, 10), description, device_type, assigned_ip, password }),
             });
             const data = await res.json();
             if (res.ok && data.success) {
                 closeModal('clientModal');
                 showToast('Данные клиента сохранены', 'success');
                 loadClients();
-                if (!isEdit) showCredentials(username);
+                fetchNextIp();
             } else {
                 showToast(data.error || 'Ошибка сохранения данных клиента', 'error');
             }
@@ -805,6 +855,7 @@
             if (res.ok && data.success) {
                 showToast(`Клиент ${username} удален`, 'success');
                 loadClients();
+                fetchNextIp();
             } else {
                 showToast(data.error || 'Ошибка удаления клиента', 'error');
             }
@@ -861,8 +912,7 @@
     async function copyText(elemId) {
         const el = document.getElementById(elemId);
         if (!el) return;
-        const text = el.textContent.trim();
-        const ok = await copyToClipboard(text);
+        const ok = await copyToClipboard(el.textContent.trim());
         showToast(ok ? 'Скопировано в буфер обмена' : 'Не удалось скопировать', ok ? 'success' : 'error');
     }
 
@@ -881,10 +931,7 @@
         ].join('\n');
 
         const ok = await copyToClipboard(text);
-        showToast(
-            ok ? 'Все реквизиты скопированы в буфер обмена' : 'Не удалось скопировать реквизиты',
-            ok ? 'success' : 'error'
-        );
+        showToast(ok ? 'Все реквизиты скопированы' : 'Не удалось скопировать', ok ? 'success' : 'error');
     }
 
     // ==========================================================================
@@ -915,7 +962,10 @@
 
     async function loadServerConfigForm() {
         const statusMsg = document.getElementById('serverConfigStatusMsg');
-        if (statusMsg) statusMsg.textContent = '';
+        if (statusMsg) {
+            statusMsg.textContent = '';
+            statusMsg.className = 'status-msg';
+        }
 
         try {
             const res = await apiFetch(`/api/server/config?_=${Date.now()}`);
@@ -973,7 +1023,7 @@
 
         if (btn) btn.disabled = true;
         if (statusMsg) {
-            statusMsg.className = 'status-msg muted';
+            statusMsg.className = 'status-msg show muted';
             statusMsg.textContent = 'Применение конфигурации и перезапуск служб...';
         }
 
@@ -985,7 +1035,7 @@
             const data = await res.json();
             if (res.ok && data.success) {
                 if (statusMsg) {
-                    statusMsg.className = 'status-msg success';
+                    statusMsg.className = 'status-msg show success';
                     statusMsg.textContent = 'Конфигурация сохранена, службы обновлены';
                 }
                 showToast('Конфигурация сервера сохранена', 'success');
@@ -994,12 +1044,12 @@
                     loadServiceStatus();
                 }, 1500);
             } else if (statusMsg) {
-                statusMsg.className = 'status-msg error';
+                statusMsg.className = 'status-msg show error';
                 statusMsg.textContent = data.error || 'Не удалось сохранить конфигурацию';
             }
         } catch (err) {
             if (statusMsg) {
-                statusMsg.className = 'status-msg error';
+                statusMsg.className = 'status-msg show error';
                 statusMsg.textContent = 'Ошибка связи с сервером';
             }
         } finally {
@@ -1013,7 +1063,6 @@
         if (!window.confirm(`Сохранить изменения в файле ${activeConfigKey}? Будет создана резервная копия.`)) {
             return;
         }
-
         try {
             const res = await apiFetch('/api/server/config', {
                 method: 'POST',
@@ -1045,8 +1094,8 @@
             if (indicatorEl) {
                 indicatorEl.className = isAllOk
                     ? 'service-status-badge status-active'
-                    : 'service-status-badge status-loading';
-                indicatorEl.textContent = isAllOk ? 'IPsec / L2TP онлайн' : 'Службы не готовы';
+                    : 'service-status-badge status-failed';
+                indicatorEl.textContent = isAllOk ? 'L2TP активен' : 'Службы не готовы';
             }
 
             const plutoEl = document.getElementById('svcPlutoBadge');
@@ -1054,7 +1103,7 @@
             if (plutoEl && s.ipsec) {
                 plutoEl.className = s.ipsec.running
                     ? 'service-status-badge status-active'
-                    : 'service-status-badge status-stopped';
+                    : 'service-status-badge status-failed';
                 plutoEl.textContent = s.ipsec.running ? 'Активен' : 'Остановлен';
             }
             if (plutoErrEl && s.ipsec) {
@@ -1071,7 +1120,7 @@
             if (xl2tpdEl && s.xl2tpd) {
                 xl2tpdEl.className = s.xl2tpd.running
                     ? 'service-status-badge status-active'
-                    : 'service-status-badge status-stopped';
+                    : 'service-status-badge status-failed';
                 xl2tpdEl.textContent = s.xl2tpd.running ? 'Активен' : 'Остановлен';
             }
             if (xl2tpdErrEl && s.xl2tpd) {
@@ -1087,7 +1136,7 @@
             if (iptablesEl && s.iptables) {
                 iptablesEl.className = s.iptables.configured
                     ? 'service-status-badge status-active'
-                    : 'service-status-badge status-stopped';
+                    : 'service-status-badge status-failed';
                 iptablesEl.textContent = s.iptables.configured ? 'Активен' : 'Не настроен';
             }
         } catch (err) {
@@ -1106,7 +1155,7 @@
 
         btns.forEach((b) => {
             b.disabled = true;
-            b.classList.add('btn-spinning');
+            b.classList.add('spinning');
         });
 
         try {
@@ -1123,18 +1172,17 @@
         } finally {
             btns.forEach((b) => {
                 b.disabled = false;
-                b.classList.remove('btn-spinning');
+                b.classList.remove('spinning');
             });
         }
     }
 
     // ==========================================================================
-    // Audit Log & Users RBAC (Pure Safe DOM)
+    // Audit Log & Users RBAC (Safe DOM, 1-to-1 OpenVPN Hub badges)
     // ==========================================================================
     async function loadAuditLogs() {
         const tbody = document.getElementById('auditTableBody');
         if (!tbody) return;
-
         try {
             const res = await apiFetch(`/api/audit?_=${Date.now()}`);
             const data = await res.json();
@@ -1160,13 +1208,13 @@
 
             const tdTime = document.createElement('td');
             tdTime.dataset.label = 'Время';
-            tdTime.className = 'font-mono text-muted tabular-nums';
+            tdTime.className = 'cell-date font-mono';
             tdTime.textContent = log.timestamp || '-';
             tr.appendChild(tdTime);
 
             const tdUser = document.createElement('td');
-            tdUser.dataset.label = 'Пользователь';
-            tdUser.style.fontWeight = '600';
+            tdUser.dataset.label = 'Оператор';
+            tdUser.className = 'cell-mono-strong';
             tdUser.textContent = log.username || '-';
             tr.appendChild(tdUser);
 
@@ -1179,7 +1227,7 @@
                 badgeKind = 'fail';
             } else if (actionText.includes('CREATE') || actionText.includes('LOGIN') || actionText.includes('UPDATE')) {
                 badgeKind = 'success';
-            } else if (actionText.includes('DELETE') || actionText.includes('REVOKE') || actionText.includes('LOGOUT')) {
+            } else if (actionText.includes('DELETE') || actionText.includes('REVOKE') || actionText.includes('DISCONNECT')) {
                 badgeKind = 'revoke';
             }
             badge.className = `log-action ${badgeKind}`;
@@ -1189,16 +1237,14 @@
 
             const tdDetails = document.createElement('td');
             tdDetails.dataset.label = 'Детали';
-            const detailsWrap = document.createElement('div');
-            detailsWrap.className = 'audit-details-val';
-            detailsWrap.appendChild(document.createTextNode(log.details || '-'));
+            tdDetails.className = 'cell-details';
+            tdDetails.appendChild(document.createTextNode(log.details || '-'));
             if (log.ip_address) {
                 const ipSpan = document.createElement('span');
                 ipSpan.className = 'audit-ip';
                 ipSpan.textContent = `(${log.ip_address})`;
-                detailsWrap.appendChild(ipSpan);
+                tdDetails.appendChild(ipSpan);
             }
-            tdDetails.appendChild(detailsWrap);
             tr.appendChild(tdDetails);
 
             frag.appendChild(tr);
@@ -1227,8 +1273,7 @@
 
                 const tdLogin = document.createElement('td');
                 tdLogin.dataset.label = 'Логин';
-                tdLogin.className = 'font-mono';
-                tdLogin.style.fontWeight = '600';
+                tdLogin.className = 'cell-mono-strong cell-primary';
                 tdLogin.textContent = u.username || '-';
                 tr.appendChild(tdLogin);
 
@@ -1239,9 +1284,11 @@
 
                 const tdSource = document.createElement('td');
                 tdSource.dataset.label = 'Источник';
-                tdSource.className = 'text-muted';
                 const isCentral = ['central', 'ca', 'ldap'].includes(String(u.auth_source || '').toLowerCase());
-                tdSource.textContent = isCentral ? 'Central Auth (SSO)' : 'Локальный';
+                const srcBadge = document.createElement('span');
+                srcBadge.className = `source-tag ${isCentral ? 'sso' : 'local'}`;
+                srcBadge.textContent = isCentral ? 'Central Auth' : 'Локальный';
+                tdSource.appendChild(srcBadge);
                 tr.appendChild(tdSource);
 
                 const tdRole = document.createElement('td');
@@ -1267,13 +1314,13 @@
 
                 const tdLast = document.createElement('td');
                 tdLast.dataset.label = 'Последний вход';
-                tdLast.className = 'font-mono text-muted tabular-nums';
+                tdLast.className = 'cell-date font-mono';
                 tdLast.textContent = u.last_login || '-';
                 tr.appendChild(tdLast);
 
                 const tdCreated = document.createElement('td');
                 tdCreated.dataset.label = 'Создан';
-                tdCreated.className = 'font-mono text-muted tabular-nums';
+                tdCreated.className = 'cell-date font-mono';
                 tdCreated.textContent = u.created_at || '-';
                 tr.appendChild(tdCreated);
 
@@ -1326,6 +1373,7 @@
                 showToast(`Импорт завершен: добавлено ${data.imported}, пропущено ${data.skipped}`, 'success');
                 closeModal('importModal');
                 loadClients();
+                fetchNextIp();
             } else {
                 showToast(data.error || 'Ошибка импорта', 'error');
             }
@@ -1350,7 +1398,7 @@
         loadClients();
         loadServiceStatus();
         if (IS_ADMIN) {
-            fetchNextIp('inlineClientIp');
+            fetchNextIp();
         }
 
         setInterval(() => {

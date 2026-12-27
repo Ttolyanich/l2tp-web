@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{{ node_name }} | L2TP Hub</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzEwYjk4MSI+PHBhdGggZD0iTTEyIDJMNCA1djZjMCA1LjU1IDMuODQgMTAuNzQgOSAxMiA1LjE2LTEuMjYgOS02LjQ1IDktMTJWNWwtOC0zem0tMiAxMmwtNC00IDEuNDEtMS40MUwxMCAxMS4xTDE3LjU5IDMuNWwxLjQxIDEuNDEtOSA5eiIvPjwvc3ZnPg==">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzEwYjk4MSI+PHBhdGggZD0iTTEyIDJMNCA1djZjMCA1LjU1IDMuODQgMTAuNzQgOSAxMiA1LjE2LTEuMjYgOS02LjQ1IDktMTJWNWwtOC0zem0tMiAxMmwtNC00IDEuNDEtMS40MUwxMCAxMS4xTDE3LjU5IDMuNWwxLjQxIDEuNDEtOSA5eiIvPjwvc3ZnPg==" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2">
     <script>
         const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         if (savedTheme === 'light') {
@@ -14,22 +14,20 @@
         }
         const savedPalette = localStorage.getItem('theme_palette') || 'classic';
         document.documentElement.setAttribute('data-palette', savedPalette);
-        if (localStorage.getItem('layout_width') === 'compact') {
-            document.documentElement.classList.add('layout-compact');
+        if (localStorage.getItem('layout_width') !== 'compact') {
+            document.documentElement.classList.add('layout-fullwidth');
         }
     </script>
 </head>
 <body data-user-role="{{ role }}">
 
-    <a href="#mainWorkspace" class="visually-hidden">Перейти к основному содержимому</a>
-
     <!-- Мобильная подложка -->
     <div id="mobileBackdrop" class="mobile-backdrop" aria-hidden="true"></div>
 
-    <!-- Мобильная верхняя панель -->
+    <!-- Мобильная верхняя панель (<= 900px) -->
     <header class="mobile-topbar">
         <button type="button" id="mobileMenuOpenBtn" class="btn-hamburger" title="Открыть меню" aria-label="Открыть боковое меню" aria-expanded="false" aria-controls="sidebarNav">
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="12" x2="21" y2="12"></line>
                 <line x1="3" y1="6" x2="21" y2="6"></line>
                 <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -43,7 +41,7 @@
     </header>
 
     <div class="app-layout">
-        <!-- Левое боковое меню -->
+        <!-- Левое боковое меню навигации (один в один с OpenVPN Hub) -->
         <aside class="sidebar" id="sidebarNav" aria-label="Основная навигация">
             <div class="sidebar-brand">
                 <div class="sidebar-brand-group">
@@ -53,24 +51,24 @@
                         <span class="brand-subtitle">{{ node_name }}</span>
                     </div>
                 </div>
-                <button type="button" id="mobileMenuCloseBtn" class="sidebar-close-btn" title="Закрыть меню" aria-label="Закрыть боковое меню">
-                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                <button type="button" id="mobileMenuCloseBtn" class="sidebar-close-btn" title="Закрыть меню" aria-label="Закрыть меню">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
 
-            <!-- Профиль пользователя -->
+            <!-- Профиль текущего пользователя -->
             <div class="sidebar-user-block">
                 <div class="sidebar-user-name" title="{{ username }}">{{ display_name or username }}</div>
                 <div class="sidebar-user-meta">
                     <span>{{ 'Администратор' if role == 'admin' else 'Сотрудник' }}</span>
                     {% if auth_mode != 'standalone' %}
-                    <span aria-hidden="true">·</span>
+                    <span class="meta-dot" aria-hidden="true">·</span>
                     <span>SSO</span>
                     {% endif %}
                 </div>
             </div>
 
-            <!-- Навигация -->
+            <!-- Меню навигации -->
             <nav class="sidebar-nav" aria-label="Разделы панели">
                 <button type="button" class="sidebar-nav-item active" id="navClientsBtn" data-tab="clients" aria-current="page">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -123,67 +121,68 @@
                 {% endif %}
             </nav>
 
-            <!-- Нижняя часть сайдбара -->
+            <!-- Нижний блок бокового меню -->
             <div class="sidebar-footer">
                 <div class="service-status-row">
-                    <div id="serviceIndicator" class="service-status-badge status-loading">Проверка служб...</div>
+                    <div id="serviceIndicator" class="service-status-badge status-loading">Проверка...</div>
                     {% if role == 'admin' %}
                     <button type="button" id="serviceRestartBtn" class="btn-service-restart" title="Перезапустить службы L2TP и IPsec" aria-label="Перезапустить службы L2TP и IPsec">
-                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
                     </button>
                     {% endif %}
                 </div>
 
+                <!-- Настройки интерфейса -->
                 <div class="sidebar-tools-row">
                     <div class="palette-picker-dropdown">
-                        <button id="palette-toggle-btn" type="button" class="btn-icon-toggle" title="Цветовая палитра" aria-label="Выбрать цветовую палитру" aria-expanded="false">
-                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
-                                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
-                                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
-                                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
-                                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+                        <button id="palette-toggle-btn" type="button" class="btn-icon-toggle" title="Выбрать цветовую тему" aria-label="Выбрать цветовую палитру" aria-expanded="false">
+                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+                                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+                                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
+                                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
                             </svg>
                         </button>
                         <div id="paletteMenu" class="palette-menu hidden" role="menu" aria-label="Цветовая палитра">
                             <div class="palette-menu-header">Цветовая палитра</div>
                             <div class="palette-options">
                                 <button type="button" class="palette-option" data-palette-val="classic">
-                                    <span class="palette-preview zinc" aria-hidden="true"></span>
-                                    <span>Classic Zinc</span>
+                                    <span class="palette-preview" style="background: linear-gradient(135deg, #141416 50%, #e4e4e7 50%);"></span>
+                                    <span class="palette-label">Classic Zinc</span>
                                 </button>
                                 <button type="button" class="palette-option" data-palette-val="cyber_lime">
-                                    <span class="palette-preview lime" aria-hidden="true"></span>
-                                    <span>Cyber Lime</span>
+                                    <span class="palette-preview" style="background: linear-gradient(135deg, #0a0a0a 50%, #b6ff00 50%);"></span>
+                                    <span class="palette-label">Cyber Lime</span>
                                 </button>
                                 <button type="button" class="palette-option" data-palette-val="electric_blue">
-                                    <span class="palette-preview blue" aria-hidden="true"></span>
-                                    <span>Electric Blue</span>
+                                    <span class="palette-preview" style="background: linear-gradient(135deg, #101a46 50%, #245bff 50%);"></span>
+                                    <span class="palette-label">Electric Blue</span>
                                 </button>
                                 <button type="button" class="palette-option" data-palette-val="crimson">
-                                    <span class="palette-preview crimson" aria-hidden="true"></span>
-                                    <span>Crimson Red</span>
+                                    <span class="palette-preview" style="background: linear-gradient(135deg, #080808 50%, #c1121f 50%);"></span>
+                                    <span class="palette-label">Crimson Red</span>
                                 </button>
                                 <button type="button" class="palette-option" data-palette-val="rust_orange">
-                                    <span class="palette-preview rust" aria-hidden="true"></span>
-                                    <span>Rust Orange</span>
+                                    <span class="palette-preview" style="background: linear-gradient(135deg, #24150f 50%, #d96b27 50%);"></span>
+                                    <span class="palette-label">Rust Orange</span>
                                 </button>
                                 <button type="button" class="palette-option" data-palette-val="graphite_pink">
-                                    <span class="palette-preview pink" aria-hidden="true"></span>
-                                    <span>Graphite Pink</span>
+                                    <span class="palette-preview" style="background: linear-gradient(135deg, #292929 50%, #c88e9b 50%);"></span>
+                                    <span class="palette-label">Graphite Pink</span>
                                 </button>
                             </div>
                         </div>
                     </div>
 
                     <button id="theme-toggle" type="button" class="btn-icon-toggle" title="Переключить тему" aria-label="Переключить светлую и темную тему">
-                        <svg aria-hidden="true" class="sun-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                        <svg aria-hidden="true" class="moon-icon hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                        <svg aria-hidden="true" class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                        <svg aria-hidden="true" class="moon-icon hidden" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                     </button>
 
-                    <button id="layout-toggle" type="button" class="btn-icon-toggle layout-desktop-only" title="На всю ширину" aria-label="Переключить ширину рабочей области">
-                        <svg aria-hidden="true" class="expand-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg>
-                        <svg aria-hidden="true" class="compress-icon hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"></path></svg>
+                    <button id="layout-toggle" type="button" class="btn-icon-toggle layout-desktop-only" title="Компактный вид (1440px)" aria-label="Переключить ширину макета">
+                        <svg aria-hidden="true" class="expand-icon hidden" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                        <svg aria-hidden="true" class="compress-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
                     </button>
                 </div>
 
@@ -195,169 +194,212 @@
         </aside>
 
         <!-- Основная рабочая область -->
-        <main class="main-content" id="mainWorkspace" tabindex="-1">
-            <div class="workspace-header">
-                <h1 id="workspaceHeading" class="workspace-title">Реестр клиентов L2TP</h1>
-                <span class="workspace-meta tabular-nums">{{ node_name }}</span>
-            </div>
+        <main class="main-content" id="mainWorkspace">
 
-            <!-- Вкладка 1: Реестр клиентов -->
-            <section id="tabSectionClients" class="tab-section" aria-label="Реестр клиентов">
-                <!-- Плоская сводка метрик -->
-                <div class="kpi-strip">
-                    <div class="kpi-cell">
-                        <span class="kpi-label">Всего клиентов</span>
-                        <span id="statTotalClients" class="kpi-value">0</span>
-                        <span class="kpi-sub">Зарегистрировано в базе</span>
-                    </div>
-
-                    <div class="kpi-cell">
-                        <span class="kpi-label">Онлайн сейчас</span>
-                        <span class="kpi-value online">
-                            <span class="status-indicator-dot online" aria-hidden="true"></span>
-                            <span id="statOnlineClients">0</span>
-                        </span>
-                        <span class="kpi-sub">Активные туннели PPP</span>
-                    </div>
-
-                    <div class="kpi-cell">
-                        <span class="kpi-label">Пул адресов</span>
-                        <span class="kpi-value compact">{{ ip_pool_start }} - {{ ip_pool_end }}</span>
-                        <span class="kpi-sub tabular-nums">Шлюз туннеля: {{ local_tunnel_ip }}</span>
-                    </div>
-
-                    <div class="kpi-cell">
-                        <span class="kpi-label">Внешний адрес</span>
-                        <span class="kpi-value compact">{{ public_ip or 'Не задан' }}</span>
-                        <span class="kpi-sub">IKEv1 PSK и MS-CHAP v2</span>
-                    </div>
+            <!-- Вкладка 1: Клиенты L2TP -->
+            <div id="tabSectionClients" class="tab-section">
+                <div class="workspace-header">
+                    <h1 class="workspace-title">Клиенты L2TP</h1>
                 </div>
+
+                <!-- 4 KPI-карточки (1-в-1 с OpenVPN Hub) -->
+                <section class="kpi-grid" aria-label="Сводка по туннелю">
+                    <div class="panel-card kpi-card">
+                        <div class="kpi-label">Клиенты онлайн</div>
+                        <div class="kpi-value" id="kpiOnlineClients">0 / 0</div>
+                        <div class="kpi-sub">Активные подключения</div>
+                    </div>
+
+                    <div class="panel-card kpi-card">
+                        <div class="kpi-label">Пул адресов (L2TP)</div>
+                        <div class="kpi-value font-mono">{{ ip_pool_start }} - {{ ip_pool_end }}</div>
+                        <div class="kpi-sub">
+                            Свободный IP: <strong class="accent-highlight font-mono" id="kpiNextIp">Расчет...</strong>
+                        </div>
+                    </div>
+
+                    <div class="panel-card kpi-card">
+                        <div class="kpi-label">Внешний адрес сервера</div>
+                        <div class="kpi-value font-mono">{{ public_ip or 'Не задан' }}</div>
+                        <div class="kpi-sub">Шлюз туннеля: <span class="font-mono">{{ local_tunnel_ip }}</span></div>
+                    </div>
+
+                    <div class="panel-card kpi-card">
+                        <div class="kpi-label">Режим авторизации</div>
+                        <div class="kpi-value">
+                            {% if auth_mode == 'standalone' %}
+                                Standalone
+                            {% else %}
+                                Central Auth (SSO)
+                            {% endif %}
+                        </div>
+                        <div class="kpi-sub">Нода: {{ node_name }}</div>
+                    </div>
+                </section>
 
                 {% if role == 'admin' %}
-                <!-- Панель создания клиента -->
-                <div class="panel-card">
-                    <div class="card-header">
+                <!-- Создание клиента (1-в-1 с формой выпуска OpenVPN Hub) -->
+                <section class="panel-card">
+                    <div class="card-header card-header-split">
                         <div>
                             <h2 class="header-title">Создать учетную запись клиента</h2>
-                            <p class="header-subtitle">Выпуск учетных данных L2TP/IPsec, назначение статического IP и параметров для Synology DSM</p>
+                            <p class="header-subtitle">Выпуск учетных данных L2TP/IPsec, выделение статического IP и параметров подключения</p>
                         </div>
-                        <button type="button" class="btn-link-accent" id="advClientOptionsBtn" aria-expanded="false" aria-controls="inlineAdvancedOptions">
-                            Дополнительные параметры
+                        <button type="button" class="btn-text btn-link-accent" id="advClientOptionsBtn" aria-expanded="false" aria-controls="inlineAdvancedOptions">
+                            + Дополнительные параметры сети
                         </button>
                     </div>
-                    <div class="card-body subtle">
-                        <form id="inlineClientForm">
-                            <div class="client-inline-grid">
-                                <div class="form-group compact">
-                                    <label for="inlineClientUsername">Логин клиента <span class="required-mark">*</span></label>
-                                    <input type="text" id="inlineClientUsername" placeholder="kaspi_synology" required autocomplete="off">
+
+                    <div class="card-body bg-offset">
+                        <form id="inlineClientForm" class="issue-form-stack">
+                            <div class="issue-form-grid">
+                                <div class="input-wrapper">
+                                    <label for="inlineClientUsername" class="input-label">USR</label>
+                                    <input type="text" id="inlineClientUsername" placeholder="Имя клиента (kaspi_synology)" required autocomplete="off">
                                 </div>
-                                <div class="form-group compact">
-                                    <label for="inlineClientIp">Фиксированный IP <span class="required-mark">*</span></label>
-                                    <div class="input-with-action">
-                                        <input type="text" id="inlineClientIp" class="font-mono tabular-nums" placeholder="10.18.15.1" autocomplete="off">
-                                        <button type="button" id="inlineNextIpBtn" class="btn-secondary">Авто</button>
-                                    </div>
+
+                                <div class="segmented-control" id="inlineDeviceSwitch" role="group" aria-label="Выбор типа устройства">
+                                    <button type="button" class="segment-btn active" data-device="synology">Synology</button>
+                                    <button type="button" class="segment-btn" data-device="mikrotik">MikroTik</button>
+                                    <button type="button" class="segment-btn" data-device="generic">OS</button>
                                 </div>
-                                <div class="form-group compact">
-                                    <label for="inlineClientPassword">Пароль</label>
-                                    <div class="input-with-action">
-                                        <input type="text" id="inlineClientPassword" class="font-mono" placeholder="Автогенерация" autocomplete="new-password">
-                                        <button type="button" id="inlineGenPassBtn" class="btn-secondary" title="Сгенерировать надежный пароль">Создать</button>
-                                    </div>
-                                </div>
-                                <button type="submit" class="btn-submit" id="createInlineClientBtn">Создать клиента</button>
+
+                                <button type="submit" class="btn-submit" id="createInlineClientBtn">
+                                    Создать клиента
+                                </button>
                             </div>
 
-                            <div id="inlineAdvancedOptions" class="inline-adv-grid hidden">
-                                <div class="form-group compact">
-                                    <label for="inlineClientDesc">Описание или компания</label>
-                                    <input type="text" id="inlineClientDesc" placeholder="Офис Алматы, резервное копирование">
-                                </div>
-                                <div class="form-group compact">
-                                    <label for="inlineClientDevice">Тип устройства</label>
-                                    <select id="inlineClientDevice">
-                                        <option value="synology">Synology NAS (DSM)</option>
-                                        <option value="mikrotik">MikroTik RouterOS</option>
-                                        <option value="generic">Windows / macOS / Linux</option>
-                                    </select>
+                            <!-- Скрытые расширенные параметры -->
+                            <div id="inlineAdvancedOptions" class="advanced-options hidden">
+                                <div class="advanced-grid-3">
+                                    <div class="form-group compact-field">
+                                        <label for="inlineClientIp">Статический IP-адрес</label>
+                                        <div class="input-with-action">
+                                            <input type="text" id="inlineClientIp" class="font-mono" placeholder="Автовыбор свободного IP" autocomplete="off">
+                                            <button type="button" id="inlineNextIpBtn" class="btn-secondary-md">Авто</button>
+                                        </div>
+                                    </div>
+                                    <div class="form-group compact-field">
+                                        <label for="inlineClientPassword">Пароль клиента</label>
+                                        <div class="input-with-action">
+                                            <input type="text" id="inlineClientPassword" class="font-mono" placeholder="Автогенерация" autocomplete="new-password">
+                                            <button type="button" id="inlineGenPassBtn" class="btn-secondary-md">Создать</button>
+                                        </div>
+                                    </div>
+                                    <div class="form-group compact-field">
+                                        <label for="inlineClientDesc">Описание или компания</label>
+                                        <input type="text" id="inlineClientDesc" placeholder="Офис Алматы, резервное копирование">
+                                    </div>
                                 </div>
                             </div>
-
-                            <div id="inlineActionMsg" class="status-msg hidden" role="status" style="margin-top: 10px;"></div>
                         </form>
+                        <div id="inlineActionMsg" class="status-msg" role="status" aria-live="polite"></div>
                     </div>
-                </div>
+                </section>
                 {% endif %}
 
-                <!-- Таблица клиентов -->
-                <div class="panel-card">
-                    <div class="card-header">
-                        <div class="header-title-row">
-                            <h2 class="header-title">Список клиентов</h2>
-                            <span id="clientCounterBadge" class="service-status-badge status-active tabular-nums">0 клиентов</span>
+                <!-- Реестр клиентов VPN (1-в-1 с таблицей OpenVPN Hub) -->
+                <section class="panel-card">
+                    <div class="card-header table-actions">
+                        <div class="table-title-group">
+                            <h2 class="header-title">Реестр клиентов VPN</h2>
+                            <span id="clientCounterBadge" class="table-count-label">0 активных</span>
                         </div>
-                        <div class="search-wrapper">
-                            <input type="search" id="searchInput" aria-label="Поиск клиента по логину, IP или описанию" placeholder="Поиск по имени, IP, описанию...">
+
+                        <div class="filter-zone">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="hideDisabledCheck" checked>
+                                <span>Скрыть отключенных</span>
+                            </label>
+                            <div class="search-wrapper">
+                                <input type="search" id="searchInput" aria-label="Поиск клиентов" placeholder="Поиск по имени, IP, описанию...">
+                            </div>
+                            <div class="page-size-control">
+                                <label for="pageSizeSelect">Строк:</label>
+                                <select id="pageSizeSelect" class="compact-select">
+                                    <option value="10">10</option>
+                                    <option value="25" selected>25</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                    <option value="all">Все</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="table-wrapper" tabindex="0" role="region" aria-label="Таблица клиентов L2TP">
+                    <div class="table-wrapper" tabindex="0" role="region" aria-label="Реестр клиентов L2TP">
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="col-status"><span class="visually-hidden">Статус</span></th>
-                                    <th scope="col">Учетная запись</th>
-                                    <th scope="col">Описание</th>
+                                    <th scope="col">Имя клиента</th>
+                                    <th scope="col">Устройство</th>
                                     <th scope="col">Выделенный IP</th>
-                                    <th scope="col">Интерфейс</th>
-                                    <th scope="col">Трафик (RX / TX)</th>
+                                    <th scope="col">Описание</th>
+                                    <th scope="col">Трафик / Интерфейс</th>
+                                    <th scope="col">Статус</th>
                                     {% if role == 'admin' %}
-                                    <th scope="col" class="col-actions">Действия</th>
+                                    <th scope="col" class="text-right">Действия</th>
                                     {% endif %}
                                 </tr>
                             </thead>
                             <tbody id="clientsTableBody">
-                                <tr><td colspan="{{ 7 if role == 'admin' else 6 }}" class="table-empty-cell">Загрузка списка клиентов...</td></tr>
+                                <tr><td colspan="{{ 7 if role == 'admin' else 6 }}" class="table-empty-msg">Загрузка клиентов...</td></tr>
                             </tbody>
                         </table>
                     </div>
-                </div>
-            </section>
+
+                    <!-- Пагинация -->
+                    <div class="pagination-bar">
+                        <div class="pagination-info" id="paginationInfo">Показано 0 из 0 записей</div>
+                        <div class="pagination-controls">
+                            <button type="button" class="btn-pagination" id="prevPageBtn">Назад</button>
+                            <span id="currentPageIndicator" class="pagination-current">1</span>
+                            <button type="button" class="btn-pagination" id="nextPageBtn">Вперед</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
 
             <!-- Вкладка 2: Журнал аудита -->
-            <section id="tabSectionAudit" class="tab-section hidden" aria-label="Журнал аудита">
-                <div class="panel-card">
-                    <div class="card-header">
-                        <div>
-                            <h2 class="header-title">Журнал аудита</h2>
-                            <p class="header-subtitle">Хронология событий и действий пользователей в системе</p>
-                        </div>
-                        <button type="button" id="refreshAuditBtn" class="btn-secondary">Обновить</button>
-                    </div>
+            <div id="tabSectionAudit" class="tab-section hidden">
+                <div class="workspace-header">
+                    <h1 class="workspace-title">Журнал аудита</h1>
+                </div>
 
-                    <div class="table-wrapper" tabindex="0" role="region" aria-label="Таблица журнала аудита">
+                <section class="panel-card">
+                    <div class="card-header card-header-split">
+                        <div>
+                            <h2 class="header-title">Хронология событий</h2>
+                            <p class="header-subtitle">Действия операторов и администраторов на этой ноде</p>
+                        </div>
+                        <button type="button" id="refreshAuditBtn" class="btn-secondary-sm">Обновить</button>
+                    </div>
+                    <div class="table-wrapper" tabindex="0" role="region" aria-label="Журнал аудита действий">
                         <table class="data-table">
                             <thead>
                                 <tr>
                                     <th scope="col">Время</th>
-                                    <th scope="col">Пользователь</th>
+                                    <th scope="col">Оператор</th>
                                     <th scope="col">Действие</th>
                                     <th scope="col">Детали</th>
                                 </tr>
                             </thead>
                             <tbody id="auditTableBody">
-                                <tr><td colspan="4" class="table-empty-cell">Загрузка журнала...</td></tr>
+                                <tr><td colspan="4" class="table-empty-msg">Загрузка логов...</td></tr>
                             </tbody>
                         </table>
                     </div>
-                </div>
-            </section>
+                </section>
+            </div>
 
             <!-- Вкладка 3: Состояние служб -->
-            <section id="tabSectionServices" class="tab-section hidden" aria-label="Состояние служб">
+            <div id="tabSectionServices" class="tab-section hidden">
+                <div class="workspace-header">
+                    <h1 class="workspace-title">Состояние служб</h1>
+                </div>
+
                 <div class="services-grid">
-                    <div class="panel-card">
+                    <section class="panel-card">
                         <div class="card-header">
                             <h2 class="header-title">Состояние компонентов</h2>
                         </div>
@@ -395,14 +437,14 @@
                             </div>
 
                             {% if role == 'admin' %}
-                            <div style="margin-top: 20px;">
-                                <button type="button" id="restartServicesCardBtn" class="btn-primary w-full">Перезапустить службы VPN</button>
+                            <div class="service-restart-wrap">
+                                <button type="button" id="restartServicesCardBtn" class="btn-submit wide">Перезапустить службы VPN</button>
                             </div>
                             {% endif %}
                         </div>
-                    </div>
+                    </section>
 
-                    <div class="panel-card">
+                    <section class="panel-card">
                         <div class="card-header">
                             <h2 class="header-title">Сетевые параметры ноды</h2>
                         </div>
@@ -426,64 +468,68 @@
                                 </div>
                                 <div class="kv-row">
                                     <span class="kv-key">Режим авторизации</span>
-                                    <span class="kv-val">{{ 'Standalone' if auth_mode == 'standalone' else 'Central Auth' }}</span>
+                                    <span class="kv-val">{{ 'Standalone' if auth_mode == 'standalone' else 'Central Auth (SSO)' }}</span>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </section>
                 </div>
-            </section>
+            </div>
 
             {% if role == 'admin' %}
             <!-- Вкладка 4: Конфигурация сервера -->
-            <section id="tabSectionServerConfig" class="tab-section hidden" aria-label="Конфигурация сервера">
-                <div class="panel-card">
-                    <div class="card-header">
+            <div id="tabSectionServerConfig" class="tab-section hidden">
+                <div class="workspace-header">
+                    <h1 class="workspace-title">Конфигурация сервера L2TP</h1>
+                </div>
+
+                <section class="panel-card">
+                    <div class="card-header card-header-split">
                         <div>
-                            <h2 class="header-title">Конфигурация сервера L2TP и IPsec</h2>
-                            <p class="header-subtitle">Сетевые параметры, общий ключ IPsec, пул клиентов и правила маршрутизации</p>
+                            <h2 class="header-title">Параметры сети, IPsec и туннеля</h2>
+                            <p class="header-subtitle">Общий ключ PSK, пул клиентов, DNS и правила маршрутизации</p>
                         </div>
                         <div class="header-actions">
-                            <button type="button" id="openImportModalBtn" class="btn-secondary">Импорт chap-secrets</button>
-                            <button type="button" id="reloadServerConfigBtn" class="btn-secondary">Сбросить</button>
+                            <button type="button" id="openImportModalBtn" class="btn-secondary-sm">Импорт chap-secrets</button>
+                            <button type="button" id="reloadServerConfigBtn" class="btn-secondary-sm">Сбросить</button>
                         </div>
                     </div>
 
-                    <div class="card-body">
-                        <form id="serverConfigForm" class="config-sections">
-                            <div class="config-section">
+                    <div class="card-body config-form-body">
+                        <form id="serverConfigForm" class="config-form-body">
+                            <div class="config-group">
                                 <h3 class="config-section-title">Сетевые параметры сервера</h3>
                                 <div class="config-grid-3">
-                                    <div class="form-group compact">
-                                        <label for="cfgServerHost">Внешний IP или домен сервера</label>
+                                    <div class="form-group">
+                                        <label for="cfgServerHost">Внешний IP / Домен сервера</label>
                                         <input type="text" id="cfgServerHost" placeholder="l2tp.example.com">
                                         <span class="field-hint">Публичный адрес для подключения клиентов</span>
                                     </div>
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgLocalIp">Локальный IP шлюза туннеля</label>
-                                        <input type="text" id="cfgLocalIp" class="font-mono tabular-nums" placeholder="10.18.12.1">
+                                        <input type="text" id="cfgLocalIp" class="font-mono" placeholder="10.18.12.1">
                                         <span class="field-hint">Директива <code>local ip</code> в xl2tpd.conf</span>
                                     </div>
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgNetmask">Маска сети туннеля</label>
-                                        <input type="text" id="cfgNetmask" class="font-mono tabular-nums" placeholder="255.255.255.0">
+                                        <input type="text" id="cfgNetmask" class="font-mono" placeholder="255.255.255.0">
                                         <span class="field-hint">Сетевая маска пула клиентов</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="config-section">
+                            <div class="config-group">
                                 <h3 class="config-section-title">Параметры IPsec (Libreswan)</h3>
                                 <div class="config-grid-2">
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgIpsecPsk">Общий секретный ключ (PSK)</label>
                                         <div class="input-with-action">
                                             <input type="text" id="cfgIpsecPsk" class="font-mono" placeholder="Минимум 16 символов">
-                                            <button type="button" id="generatePskBtn" class="btn-secondary">Создать</button>
+                                            <button type="button" id="generatePskBtn" class="btn-secondary-md">Создать</button>
                                         </div>
                                         <span class="field-hint">Не менее 16 символов, без пробелов и кавычек</span>
                                     </div>
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgPortsInfo">Порты L2TP и IPsec</label>
                                         <input type="text" id="cfgPortsInfo" class="font-mono" value="UDP 500 (IKE), UDP 4500 (NAT-T), UDP 1701 (L2TP)" disabled>
                                         <span class="field-hint">Протокольные порты демонов pluto и xl2tpd</span>
@@ -491,70 +537,72 @@
                                 </div>
                             </div>
 
-                            <div class="config-section">
+                            <div class="config-group">
                                 <h3 class="config-section-title">Пул IP-адресов клиентов</h3>
                                 <div class="config-grid-2">
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgClientPoolStart">Начальный IP пула</label>
-                                        <input type="text" id="cfgClientPoolStart" class="font-mono tabular-nums" placeholder="10.18.15.1">
+                                        <input type="text" id="cfgClientPoolStart" class="font-mono" placeholder="10.18.15.1">
                                         <span class="field-hint">Первый адрес диапазона <code>ip range</code></span>
                                     </div>
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgClientPoolEnd">Конечный IP пула</label>
-                                        <input type="text" id="cfgClientPoolEnd" class="font-mono tabular-nums" placeholder="10.18.15.254">
+                                        <input type="text" id="cfgClientPoolEnd" class="font-mono" placeholder="10.18.15.254">
                                         <span class="field-hint">Последний адрес диапазона</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="config-section">
+                            <div class="config-group">
                                 <h3 class="config-section-title">Параметры PPP и DNS</h3>
                                 <div class="config-grid-2">
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgDns1">Основной DNS-сервер</label>
-                                        <input type="text" id="cfgDns1" class="font-mono tabular-nums" placeholder="10.18.8.90">
+                                        <input type="text" id="cfgDns1" class="font-mono" placeholder="10.18.8.90">
                                         <span class="field-hint">Передается клиентам через <code>ms-dns</code></span>
                                     </div>
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgDns2">Резервный DNS-сервер</label>
-                                        <input type="text" id="cfgDns2" class="font-mono tabular-nums" placeholder="1.1.1.1">
+                                        <input type="text" id="cfgDns2" class="font-mono" placeholder="1.1.1.1">
                                         <span class="field-hint">Вторичный DNS-резолвер</span>
                                     </div>
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgMtu">Размер MTU</label>
-                                        <input type="number" id="cfgMtu" class="tabular-nums" min="576" max="1500" placeholder="1360">
+                                        <input type="number" id="cfgMtu" min="576" max="1500" placeholder="1360">
                                         <span class="field-hint">Максимальный размер передаваемого пакета (576-1500)</span>
                                     </div>
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgMru">Размер MRU</label>
-                                        <input type="number" id="cfgMru" class="tabular-nums" min="576" max="1500" placeholder="1360">
+                                        <input type="number" id="cfgMru" min="576" max="1500" placeholder="1360">
                                         <span class="field-hint">Максимальный размер принимаемого пакета (576-1500)</span>
                                     </div>
                                 </div>
 
-                                <div class="toggle-control-row" style="margin-top: 10px;">
-                                    <div class="toggle-control-label">
-                                        <span class="toggle-title">Proxy ARP для интерфейсов туннеля</span>
-                                        <span class="toggle-desc">Директива <code>proxyarp</code> в файле options.xl2tpd</span>
+                                <div class="toggle-list">
+                                    <div class="toggle-control-row">
+                                        <div class="toggle-control-label">
+                                            <span class="toggle-title">Proxy ARP для интерфейсов туннеля</span>
+                                            <span class="toggle-desc">Директива <code>proxyarp</code> в файле options.xl2tpd</span>
+                                        </div>
+                                        <label class="switch" aria-label="Включить Proxy ARP">
+                                            <input type="checkbox" id="cfgProxyArp" checked>
+                                            <span class="slider"></span>
+                                        </label>
                                     </div>
-                                    <label class="switch" aria-label="Включить Proxy ARP">
-                                        <input type="checkbox" id="cfgProxyArp" checked>
-                                        <span class="slider"></span>
-                                    </label>
                                 </div>
                             </div>
 
-                            <div class="config-section">
+                            <div class="config-group">
                                 <h3 class="config-section-title">Маршрутизация мониторинга и TCP MSS</h3>
                                 <div class="config-grid-2">
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgZabbixSubnet">Подсеть опроса (Zabbix)</label>
-                                        <input type="text" id="cfgZabbixSubnet" class="font-mono tabular-nums" placeholder="10.18.8.0/22">
+                                        <input type="text" id="cfgZabbixSubnet" class="font-mono" placeholder="10.18.8.0/22">
                                         <span class="field-hint">Диапазон для правила NAT MASQUERADE</span>
                                     </div>
-                                    <div class="form-group compact">
+                                    <div class="form-group">
                                         <label for="cfgTcpMss">Ограничение TCP MSS</label>
-                                        <input type="number" id="cfgTcpMss" class="tabular-nums" min="500" max="1460" placeholder="1300">
+                                        <input type="number" id="cfgTcpMss" min="500" max="1460" placeholder="1300">
                                         <span class="field-hint">Снижает потери фрагментированных пакетов</span>
                                     </div>
                                 </div>
@@ -567,7 +615,7 @@
                         </form>
 
                         <!-- Режим эксперта -->
-                        <details class="expert-details" style="margin-top: 20px;">
+                        <details class="expert-details">
                             <summary class="expert-summary">Режим эксперта: просмотр и редактирование файлов конфигурации</summary>
                             <div class="expert-body">
                                 <div class="expert-toolbar">
@@ -578,25 +626,29 @@
                                         <button type="button" class="config-tab-btn" data-config-key="options.xl2tpd">options.xl2tpd</button>
                                         <button type="button" class="config-tab-btn" data-config-key="iptables_rules">iptables_rules</button>
                                     </div>
-                                    <button type="button" id="saveRawConfigBtn" class="btn-primary">Сохранить файл</button>
+                                    <button type="button" id="saveRawConfigBtn" class="btn-secondary-sm">Сохранить файл</button>
                                 </div>
                                 <label for="configEditorTextarea" class="visually-hidden">Содержимое файла конфигурации</label>
                                 <textarea id="configEditorTextarea" class="code-editor-area" spellcheck="false"></textarea>
                             </div>
                         </details>
                     </div>
-                </div>
-            </section>
+                </section>
+            </div>
 
-            <!-- Вкладка 5: Пользователи и доступ -->
-            <section id="tabSectionUsers" class="tab-section hidden" aria-label="Пользователи и роли">
-                <div class="panel-card">
-                    <div class="card-header">
+            <!-- Вкладка 5: Пользователи и роли -->
+            <div id="tabSectionUsers" class="tab-section hidden">
+                <div class="workspace-header">
+                    <h1 class="workspace-title">Пользователи и роли</h1>
+                </div>
+
+                <section class="panel-card">
+                    <div class="card-header card-header-split">
                         <div>
-                            <h2 class="header-title">Пользователи и роли доступа</h2>
+                            <h2 class="header-title">Доступ к панели управления</h2>
                             <p class="header-subtitle">Разграничение прав между администраторами и сотрудниками с доступом только на чтение</p>
                         </div>
-                        <button type="button" id="refreshUsersBtn" class="btn-secondary">Обновить</button>
+                        <button type="button" id="refreshUsersBtn" class="btn-secondary-sm">Обновить</button>
                     </div>
 
                     <div class="table-wrapper" tabindex="0" role="region" aria-label="Таблица пользователей панели">
@@ -604,7 +656,7 @@
                             <thead>
                                 <tr>
                                     <th scope="col">Логин</th>
-                                    <th scope="col">Отображаемое имя</th>
+                                    <th scope="col">Имя</th>
                                     <th scope="col">Источник</th>
                                     <th scope="col">Роль</th>
                                     <th scope="col">Последний вход</th>
@@ -612,16 +664,16 @@
                                 </tr>
                             </thead>
                             <tbody id="usersTableBody">
-                                <tr><td colspan="6" class="table-empty-cell">Загрузка пользователей...</td></tr>
+                                <tr><td colspan="6" class="table-empty-msg">Загрузка пользователей...</td></tr>
                             </tbody>
                         </table>
                     </div>
 
                     <div class="card-footnote">
-                        Учетные записи из переменной <code>ADMIN_USERS</code> (или <code>L2TP_ADMIN_USERS</code>) автоматически получают роль администратора. Для остальных пользователей роль сохраняется в локальной базе <code>node.db</code>.
+                        <p>Учетные записи из переменной <code>ADMIN_USERS</code> (или <code>L2TP_ADMIN_USERS</code>) автоматически получают роль администратора. Для остальных пользователей роль сохраняется в локальной базе <code>node.db</code>.</p>
                     </div>
-                </div>
-            </section>
+                </section>
+            </div>
             {% endif %}
         </main>
     </div>
@@ -629,57 +681,66 @@
     {% if role == 'admin' %}
     <!-- Модальное окно: Редактирование клиента -->
     <div id="clientModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="clientModalTitle">
-        <div class="modal-card">
-            <div class="modal-header">
-                <h2 class="modal-title" id="clientModalTitle">Редактировать учетную запись клиента</h2>
-                <button type="button" class="btn-icon-toggle" data-close-modal="clientModal" title="Закрыть" aria-label="Закрыть окно">
+        <div class="modal-card modal-wide">
+            <div class="modal-header modal-header-split">
+                <h2 class="modal-title" id="clientModalTitle">Редактировать клиента</h2>
+                <button type="button" class="btn-icon-toggle btn-close-plain" data-close-modal="clientModal" title="Закрыть" aria-label="Закрыть окно">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
             <form id="clientForm">
                 <input type="hidden" id="editClientId">
 
-                <div class="form-group">
-                    <label for="clientUsername">Логин клиента <span class="required-mark">*</span></label>
-                    <input type="text" id="clientUsername" placeholder="kaspi_synology" required>
-                    <span class="field-hint">Используется при подключении в Synology DSM или маршрутизаторе</span>
-                </div>
+                <div class="modal-stack">
+                    <div class="modal-section">
+                        <div class="form-group compact-field">
+                            <label for="clientUsername">Логин клиента</label>
+                            <input type="text" id="clientUsername" required>
+                        </div>
 
-                <div class="form-group">
-                    <label for="clientDescription">Описание или компания</label>
-                    <input type="text" id="clientDescription" placeholder="Офис Алматы, резервное копирование">
-                </div>
+                        <div class="modal-grid-2">
+                            <div class="form-group compact-field">
+                                <label for="clientDeviceType">Тип устройства</label>
+                                <select id="clientDeviceType" class="form-select">
+                                    <option value="synology">Synology NAS (DSM)</option>
+                                    <option value="mikrotik">MikroTik RouterOS</option>
+                                    <option value="generic">Windows / macOS / Linux</option>
+                                </select>
+                            </div>
+                            <div class="form-group compact-field">
+                                <label for="clientAssignedIp">Фиксированный IP-адрес</label>
+                                <div class="input-with-action">
+                                    <input type="text" id="clientAssignedIp" class="font-mono" placeholder="10.18.15.1" required>
+                                    <button type="button" id="modalNextIpBtn" class="btn-secondary-md">Авто</button>
+                                </div>
+                            </div>
+                        </div>
 
-                <div class="form-group">
-                    <label for="clientDeviceType">Тип устройства</label>
-                    <select id="clientDeviceType">
-                        <option value="synology">Synology NAS (DSM)</option>
-                        <option value="mikrotik">MikroTik RouterOS</option>
-                        <option value="generic">Windows / macOS / Linux</option>
-                    </select>
-                </div>
+                        <div class="form-group compact-field">
+                            <label for="clientDescription">Описание или компания</label>
+                            <input type="text" id="clientDescription" placeholder="Офис Алматы, резервное копирование">
+                        </div>
 
-                <div class="form-group">
-                    <label for="clientAssignedIp">Фиксированный IP-адрес <span class="required-mark">*</span></label>
-                    <div class="input-with-action">
-                        <input type="text" id="clientAssignedIp" class="font-mono tabular-nums" placeholder="10.18.15.1" required>
-                        <button type="button" id="modalNextIpBtn" class="btn-secondary">Авто</button>
+                        <div class="form-group compact-field">
+                            <label for="clientPassword">Новый пароль</label>
+                            <div class="input-with-action">
+                                <input type="text" id="clientPassword" class="font-mono" placeholder="Оставьте пустым, чтобы не менять" autocomplete="new-password">
+                                <button type="button" id="modalGenPassBtn" class="btn-secondary-md">Создать</button>
+                            </div>
+                            <span class="field-hint">Минимум 8 символов, без пробелов и кавычек</span>
+                        </div>
                     </div>
-                    <span class="field-hint">Статический IP-адрес из пула L2TP</span>
-                </div>
 
-                <div class="form-group">
-                    <label for="clientPassword">Новый пароль</label>
-                    <div class="input-with-action">
-                        <input type="text" id="clientPassword" class="font-mono" placeholder="Оставьте пустым, чтобы не менять" autocomplete="new-password">
-                        <button type="button" id="modalGenPassBtn" class="btn-secondary">Создать</button>
+                    <div class="modal-footer modal-footer-split">
+                        <div class="modal-footer-actions">
+                            <button type="button" id="modalToggleClientBtn" class="btn-secondary-sm">Отключить</button>
+                            <button type="button" id="modalDisconnectBtn" class="btn-action-warn hidden">Сбросить туннель</button>
+                        </div>
+                        <div class="modal-footer-actions">
+                            <button type="button" class="btn-text" data-close-modal="clientModal">Отмена</button>
+                            <button type="submit" id="saveClientBtn" class="btn-submit">Сохранить</button>
+                        </div>
                     </div>
-                    <span class="field-hint">Минимум 8 символов, без пробелов и кавычек</span>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn-secondary" data-close-modal="clientModal">Отмена</button>
-                    <button type="submit" id="saveClientBtn" class="btn-primary">Сохранить</button>
                 </div>
             </form>
         </div>
@@ -687,16 +748,16 @@
 
     <!-- Модальное окно: Карточка реквизитов -->
     <div id="credentialsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="credentialsModalTitle">
-        <div class="modal-card wide">
-            <div class="modal-header">
+        <div class="modal-card modal-wide">
+            <div class="modal-header modal-header-split">
                 <h2 class="modal-title" id="credentialsModalTitle">Реквизиты подключения L2TP/IPsec</h2>
-                <button type="button" class="btn-icon-toggle" data-close-modal="credentialsModal" title="Закрыть" aria-label="Закрыть окно">
+                <button type="button" class="btn-icon-toggle btn-close-plain" data-close-modal="credentialsModal" title="Закрыть" aria-label="Закрыть окно">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
 
             <div class="cred-notice">
-                Используйте эти параметры для настройки профиля L2TP/IPsec в панели управления Synology DSM.
+                Используйте эти параметры для настройки профиля L2TP/IPsec в Synology DSM, MikroTik или ОС.
             </div>
 
             <div class="cred-list">
@@ -705,7 +766,7 @@
                         <span class="cred-label">Адрес сервера</span>
                         <span class="cred-value" id="credServer"></span>
                     </div>
-                    <button type="button" class="btn-secondary" data-copy-target="credServer">Копировать</button>
+                    <button type="button" class="btn-secondary-sm" data-copy-target="credServer">Копировать</button>
                 </div>
 
                 <div class="cred-row">
@@ -713,7 +774,7 @@
                         <span class="cred-label">Общий ключ IPsec (PSK)</span>
                         <span class="cred-value" id="credPsk"></span>
                     </div>
-                    <button type="button" class="btn-secondary" data-copy-target="credPsk">Копировать</button>
+                    <button type="button" class="btn-secondary-sm" data-copy-target="credPsk">Копировать</button>
                 </div>
 
                 <div class="cred-row">
@@ -721,7 +782,7 @@
                         <span class="cred-label">Имя пользователя</span>
                         <span class="cred-value" id="credUsername"></span>
                     </div>
-                    <button type="button" class="btn-secondary" data-copy-target="credUsername">Копировать</button>
+                    <button type="button" class="btn-secondary-sm" data-copy-target="credUsername">Копировать</button>
                 </div>
 
                 <div class="cred-row">
@@ -729,7 +790,7 @@
                         <span class="cred-label">Пароль</span>
                         <span class="cred-value" id="credPassword"></span>
                     </div>
-                    <button type="button" class="btn-secondary" data-copy-target="credPassword">Копировать</button>
+                    <button type="button" class="btn-secondary-sm" data-copy-target="credPassword">Копировать</button>
                 </div>
 
                 <div class="cred-row">
@@ -737,7 +798,7 @@
                         <span class="cred-label">Выделенный IP (мониторинг)</span>
                         <span class="cred-value highlight" id="credIp"></span>
                     </div>
-                    <button type="button" class="btn-secondary" data-copy-target="credIp">Копировать</button>
+                    <button type="button" class="btn-secondary-sm" data-copy-target="credIp">Копировать</button>
                 </div>
             </div>
 
@@ -745,35 +806,35 @@
                 В дополнительных параметрах Synology DSM снимите отметку «Использовать шлюз удаленной сети», чтобы офисный интернет-трафик не направлялся через VPN.
             </p>
 
-            <div class="modal-footer split">
-                <button type="button" id="copyAllCredsBtn" class="btn-secondary">Скопировать все текстом</button>
-                <button type="button" class="btn-primary" data-close-modal="credentialsModal">Готово</button>
+            <div class="modal-footer modal-footer-split">
+                <button type="button" id="copyAllCredsBtn" class="btn-secondary-sm">Скопировать все текстом</button>
+                <button type="button" class="btn-submit" data-close-modal="credentialsModal">Готово</button>
             </div>
         </div>
     </div>
 
     <!-- Модальное окно: Импорт chap-secrets -->
     <div id="importModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
-        <div class="modal-card wide">
-            <div class="modal-header">
+        <div class="modal-card modal-wide">
+            <div class="modal-header modal-header-split">
                 <h2 class="modal-title" id="importModalTitle">Импорт учетных записей из chap-secrets</h2>
-                <button type="button" class="btn-icon-toggle" data-close-modal="importModal" title="Закрыть" aria-label="Закрыть окно">
+                <button type="button" class="btn-icon-toggle btn-close-plain" data-close-modal="importModal" title="Закрыть" aria-label="Закрыть окно">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
-            <div class="form-group compact">
+            <div class="form-group">
                 <label for="importSecretsText">Содержимое файла <code>/etc/ppp/chap-secrets</code></label>
                 <textarea id="importSecretsText" class="code-editor-area" placeholder="# client server secret IP" spellcheck="false"></textarea>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn-secondary" data-close-modal="importModal">Отмена</button>
-                <button type="button" id="processImportBtn" class="btn-primary">Выполнить импорт</button>
+                <button type="button" class="btn-text" data-close-modal="importModal">Отмена</button>
+                <button type="button" id="processImportBtn" class="btn-submit">Выполнить импорт</button>
             </div>
         </div>
     </div>
     {% endif %}
 
     <div id="toastNotification" class="toast-notification" role="status" aria-live="polite"></div>
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}?v=2"></script>
 </body>
 </html>

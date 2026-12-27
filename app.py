@@ -1440,6 +1440,8 @@ def update_user_role(user_id):
         target = cursor.fetchone()
         if not target:
             return jsonify({"error": "Пользователь не найден"}), 404
+        if target["username"].lower() == (session.get("username") or "").lower() and new_role != "admin":
+            return jsonify({"error": "Нельзя снять права администратора с самого себя"}), 400
         cursor.execute("UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
         conn.commit()
         target_username = target["username"]

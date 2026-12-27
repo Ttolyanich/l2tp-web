@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{{ node_name }} | Вход</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzEwYjk4MSI+PHBhdGggZD0iTTEyIDJMNCA1djZjMCA1LjU1IDMuODQgMTAuNzQgOSAxMiA1LjE2LTEuMjYgOS02LjQ1IDktMTJWNWwtOC0zem0tMiAxMmwtNC00IDEuNDEtMS40MUwxMCAxMS4xTDE3LjU5IDMuNWwxLjQxIDEuNDEtOSA5eiIvPjwvc3ZnPg==">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzEwYjk4MSI+PHBhdGggZD0iTTEyIDJMNCA1djZjMCA1LjU1IDMuODQgMTAuNzQgOSAxMiA1LjE2LTEuMjYgOS02LjQ1IDktMTJWNWwtOC0zem0tMiAxMmwtNC00IDEuNDEtMS40MUwxMCAxMS4xTDE3LjU5IDMuNWwxLjQxIDEuNDEtOSA5eiIvPjwvc3ZnPg==" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2">
     <script>
         const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         if (savedTheme === 'light') {
@@ -18,55 +18,55 @@
 </head>
 <body class="login-body">
 
-    <header class="login-top-controls" aria-label="Настройки оформления">
+    <div class="login-top-controls">
         <div class="palette-picker-dropdown">
-            <button id="palette-toggle-btn" type="button" class="btn-icon-toggle" title="Цветовая палитра" aria-label="Выбрать цветовую палитру" aria-expanded="false">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
-                    <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
-                    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
-                    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
-                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+            <button id="palette-toggle-btn" type="button" class="btn-icon-toggle" title="Выбрать цветовую тему" aria-label="Выбрать цветовую палитру" aria-expanded="false">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+                    <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+                    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
+                    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
                 </svg>
             </button>
             <div id="paletteMenu" class="palette-menu hidden" role="menu" aria-label="Цветовая палитра">
                 <div class="palette-menu-header">Цветовая палитра</div>
                 <div class="palette-options">
                     <button type="button" class="palette-option" data-palette-val="classic">
-                        <span class="palette-preview zinc" aria-hidden="true"></span>
-                        <span>Classic Zinc</span>
+                        <span class="palette-preview" style="background: linear-gradient(135deg, #141416 50%, #e4e4e7 50%);"></span>
+                        <span class="palette-label">Classic Zinc</span>
                     </button>
                     <button type="button" class="palette-option" data-palette-val="cyber_lime">
-                        <span class="palette-preview lime" aria-hidden="true"></span>
-                        <span>Cyber Lime</span>
+                        <span class="palette-preview" style="background: linear-gradient(135deg, #0a0a0a 50%, #b6ff00 50%);"></span>
+                        <span class="palette-label">Cyber Lime</span>
                     </button>
                     <button type="button" class="palette-option" data-palette-val="electric_blue">
-                        <span class="palette-preview blue" aria-hidden="true"></span>
-                        <span>Electric Blue</span>
+                        <span class="palette-preview" style="background: linear-gradient(135deg, #101a46 50%, #245bff 50%);"></span>
+                        <span class="palette-label">Electric Blue</span>
                     </button>
                     <button type="button" class="palette-option" data-palette-val="crimson">
-                        <span class="palette-preview crimson" aria-hidden="true"></span>
-                        <span>Crimson Red</span>
+                        <span class="palette-preview" style="background: linear-gradient(135deg, #080808 50%, #c1121f 50%);"></span>
+                        <span class="palette-label">Crimson Red</span>
                     </button>
                     <button type="button" class="palette-option" data-palette-val="rust_orange">
-                        <span class="palette-preview rust" aria-hidden="true"></span>
-                        <span>Rust Orange</span>
+                        <span class="palette-preview" style="background: linear-gradient(135deg, #24150f 50%, #d96b27 50%);"></span>
+                        <span class="palette-label">Rust Orange</span>
                     </button>
                     <button type="button" class="palette-option" data-palette-val="graphite_pink">
-                        <span class="palette-preview pink" aria-hidden="true"></span>
-                        <span>Graphite Pink</span>
+                        <span class="palette-preview" style="background: linear-gradient(135deg, #292929 50%, #c88e9b 50%);"></span>
+                        <span class="palette-label">Graphite Pink</span>
                     </button>
                 </div>
             </div>
         </div>
         <button id="theme-toggle" type="button" class="btn-icon-toggle" title="Переключить тему" aria-label="Переключить светлую и темную тему">
-            <svg aria-hidden="true" class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-            <svg aria-hidden="true" class="moon-icon hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <svg aria-hidden="true" class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <svg aria-hidden="true" class="moon-icon hidden" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
         </button>
-    </header>
+    </div>
 
     <main class="login-wrapper">
-        <div class="login-card">
+        <div class="login-card glass">
             <div class="login-header">
                 <div class="logo-box big" aria-hidden="true">L</div>
                 <h1>L2TP <span class="accent-text">Hub</span></h1>
@@ -76,12 +76,11 @@
             <form id="loginForm">
                 <div class="form-group">
                     <label for="username">Имя пользователя</label>
-                    <input type="text" id="username" name="username" required autocomplete="username" placeholder="Логин или email" autofocus>
+                    <input type="text" id="username" name="username" autocomplete="username" placeholder="Логин или email" required autofocus>
                 </div>
-
                 <div class="form-group">
                     <label for="password">Пароль</label>
-                    <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="Введите пароль">
+                    <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Введите пароль" required>
                 </div>
 
                 <button type="submit" id="submitBtn" class="btn-submit wide">Войти</button>
@@ -110,7 +109,7 @@
 
                     try {
                         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                        const response = await fetch('/login', {
+                        const response = await fetch('./login', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -119,9 +118,9 @@
                             body: JSON.stringify({ username: user, password: pass })
                         });
 
-                        const result = await response.json();
+                        const result = await response.json().catch(() => ({}));
                         if (response.ok && result.success) {
-                            window.location.href = '/';
+                            window.location.href = './';
                         } else {
                             errorDiv.textContent = result.error || 'Ошибка входа';
                             errorDiv.classList.remove('hidden');
@@ -141,15 +140,12 @@
             if (themeToggleBtn) {
                 const sunIcon = themeToggleBtn.querySelector('.sun-icon');
                 const moonIcon = themeToggleBtn.querySelector('.moon-icon');
-
                 if (document.documentElement.classList.contains('light-theme')) {
                     sunIcon.classList.add('hidden');
                     moonIcon.classList.remove('hidden');
                 }
-
                 themeToggleBtn.addEventListener('click', () => {
-                    document.documentElement.classList.toggle('light-theme');
-                    const isLight = document.documentElement.classList.contains('light-theme');
+                    const isLight = document.documentElement.classList.toggle('light-theme');
                     localStorage.setItem('theme', isLight ? 'light' : 'dark');
                     sunIcon.classList.toggle('hidden', isLight);
                     moonIcon.classList.toggle('hidden', !isLight);
