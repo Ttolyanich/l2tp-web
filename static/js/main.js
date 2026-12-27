@@ -247,16 +247,16 @@
         if (layoutToggle) {
             const expandIcon = layoutToggle.querySelector('.expand-icon');
             const compressIcon = layoutToggle.querySelector('.compress-icon');
-            const updateLayoutIcons = (isFull) => {
-                layoutToggle.title = isFull ? 'Компактный вид' : 'На всю ширину';
-                if (expandIcon) expandIcon.classList.toggle('hidden', isFull);
-                if (compressIcon) compressIcon.classList.toggle('hidden', !isFull);
+            const updateLayoutIcons = (isCompact) => {
+                layoutToggle.title = isCompact ? 'На всю ширину' : 'Компактный вид';
+                if (expandIcon) expandIcon.classList.toggle('hidden', !isCompact);
+                if (compressIcon) compressIcon.classList.toggle('hidden', isCompact);
             };
-            updateLayoutIcons(localStorage.getItem('layout_width') === 'full');
+            updateLayoutIcons(localStorage.getItem('layout_width') === 'compact');
             layoutToggle.addEventListener('click', () => {
-                const isFull = document.documentElement.classList.toggle('layout-fullwidth');
-                localStorage.setItem('layout_width', isFull ? 'full' : 'compact');
-                updateLayoutIcons(isFull);
+                const isCompact = document.documentElement.classList.toggle('layout-compact');
+                localStorage.setItem('layout_width', isCompact ? 'compact' : 'full');
+                updateLayoutIcons(isCompact);
             });
         }
 

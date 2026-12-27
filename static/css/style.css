@@ -959,13 +959,15 @@ code {
     margin-left: 264px;
     flex: 1;
     width: calc(100% - 264px);
-    max-width: 1360px;
-    padding: 28px 32px 44px;
+    max-width: none;
+    padding: 28px 36px 44px;
     min-width: 0;
+    transition: max-width var(--dur-base) var(--ease-out), margin-left var(--dur-base) var(--ease-out);
 }
 
-html.layout-fullwidth .main-content {
-    max-width: none;
+html.layout-compact .main-content {
+    max-width: 1440px;
+    margin-left: calc(264px + max(0px, (100% - 264px - 1440px) / 2));
 }
 
 .workspace-header {
@@ -1887,7 +1889,7 @@ html.layout-fullwidth .main-content {
     }
 
     .main-content,
-    html.layout-fullwidth .main-content {
+    html.layout-compact .main-content {
         margin-left: 0;
         width: 100%;
         max-width: 100%;
