@@ -97,9 +97,12 @@ def main():
 
     content = ""
     if args.ssh:
+        if args.ssh.startswith("-"):
+            print("Invalid SSH host string", file=sys.stderr)
+            sys.exit(1)
         print(f"Connecting to {args.ssh} via SSH...")
         try:
-            res = subprocess.check_output(["ssh", args.ssh, "sudo cat /etc/ppp/chap-secrets"], text=True)
+            res = subprocess.check_output(["ssh", "--", args.ssh, "sudo cat /etc/ppp/chap-secrets"], text=True)
             content = res
         except Exception as e:
             print(f"SSH Error: {e}", file=sys.stderr)

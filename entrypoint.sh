@@ -136,7 +136,7 @@ python3 -c "
 try:
     import app
     app.init_db()
-    conn = app.get_db()
+    conn = app.get_db_connection()
     c = conn.cursor()
     c.execute('SELECT username, password, assigned_ip, description, enabled FROM clients')
     clients = [dict(r) for r in c.fetchall()]
